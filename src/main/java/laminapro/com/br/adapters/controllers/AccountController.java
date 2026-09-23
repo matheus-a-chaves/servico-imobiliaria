@@ -1,0 +1,32 @@
+package laminapro.com.br.adapters.controllers;
+
+import laminapro.com.br.application.interfaces.AccountUseCase;
+import laminapro.com.br.domain.dto.request.AccountRequest;
+import laminapro.com.br.domain.dto.response.AccountResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/accounts")
+public class AccountController {
+
+    private final AccountUseCase accountUseCase;
+
+    public AccountController(AccountUseCase accountUseCase) {
+        this.accountUseCase = accountUseCase;
+    }
+
+    @PostMapping("/create")
+    public ResponseEntity<AccountResponse> create(@RequestBody AccountRequest request) {
+
+        AccountResponse account = accountUseCase.createAccount(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(account);
+    }
+}

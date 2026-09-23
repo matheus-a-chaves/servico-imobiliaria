@@ -1,0 +1,32 @@
+package laminapro.com.br.adapters.controllers;
+
+import laminapro.com.br.application.exceptions.ApplicationException;
+import laminapro.com.br.domain.dto.response.ErrorDetailResponse;
+import laminapro.com.br.domain.dto.response.ErrorResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class GlobalExeptionHandler {
+
+    @ExceptionHandler(ApplicationException.class)
+    public ResponseEntity<ErrorResponse> handleApplicationException(
+            ApplicationException exception
+    ) {
+
+        HttpStatus status = exception.getStatus();
+
+        return ResponseEntity
+                .status(status)
+                .body(new ErrorResponse(status.value(),
+                        new ErrorDetailResponse(
+                                exception.getCode(),
+                                exception.getMessage()
+
+                        )
+                ));
+    }
+
+}

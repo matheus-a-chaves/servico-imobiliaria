@@ -2,32 +2,39 @@ package laminapro.com.br.adapters.security;
 
 import laminapro.com.br.domain.interfaces.security.PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder.BCryptVersion;
 import org.springframework.stereotype.Component;
 
-import java.util.Base64;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
 
 @Component
 public class BCryptPasswordEncoderAdapter implements PasswordEncoder {
 
-    final int NUM_STRENGTH = 12;
+    private static final int STRENGTH = 10;
+    private static final HexFormat HEX = HexFormat.of();
 
-    private final BCryptPasswordEncoder bCrypt = new BCryptPasswordEncoder(NUM_STRENGTH);
+    private final BCryptPasswordEncoder bCrypt = new BCryptPasswordEncoder(BCryptVersion.$2B, STRENGTH);
 
     @Override
     public String encode(String password) {
-        return toBase64(bCrypt.encode(password));
+        return toHex(bCrypt.encode(password));
     }
 
     @Override
     public boolean matches(String password, String encodedPassword) {
-        return bCrypt.matches(password, base64Decode(encodedPassword));
+        try {
+            return bCrypt.matches(password, fromHex(encodedPassword));
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
-    private String toBase64(final String password) {
-        return Base64.getEncoder().encodeToString(password.getBytes());
+    private String toHex(final String hash) {
+        return HEX.formatHex(hash.getBytes(StandardCharsets.UTF_8));
     }
 
-    private String base64Decode(final String password) {
-        return new String(Base64.getMimeDecoder().decode(password));
+    private String fromHex(final String hex) {
+        return new String(HEX.parseHex(hex.trim()), StandardCharsets.UTF_8);
     }
 }

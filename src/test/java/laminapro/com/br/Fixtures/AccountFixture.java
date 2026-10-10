@@ -1,5 +1,7 @@
 package laminapro.com.br.Fixtures;
 
+import laminapro.com.br.adapters.entities.JpaAccountEntity;
+import laminapro.com.br.domain.dto.Account;
 import laminapro.com.br.domain.dto.request.AccountRequest;
 import laminapro.com.br.domain.dto.response.AccountResponse;
 
@@ -24,5 +26,15 @@ public final class AccountFixture {
         Date now = new Date();
         return new AccountResponse(UUID.randomUUID(), EMAIL, null, true, AVATAR,
                 new Date(TERMS_ACCEPTED_IN_MILLIS), now, now);
+    }
+
+    public static Account buildAccount() {
+        Date now = new Date();
+        return new Account(UUID.randomUUID(), EMAIL, PASSWORD, true, null, null, null, AVATAR,
+                null, new Date(TERMS_ACCEPTED_IN_MILLIS), now, now);
+    }
+
+    public static JpaAccountEntity buildEntity() {
+        return new JpaAccountEntity(buildAccount());
     }
 }

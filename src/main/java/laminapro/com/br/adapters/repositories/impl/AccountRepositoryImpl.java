@@ -8,8 +8,6 @@ import laminapro.com.br.domain.interfaces.repositories.AccountRepository;
 import laminapro.com.br.utils.mappers.AccountMapper;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
-
 @Repository
 public class AccountRepositoryImpl implements AccountRepository {
 

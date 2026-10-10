@@ -22,10 +22,10 @@ public class JpaAccountEntity {
     @Column(name = "ID_CONTA", nullable = false, unique = true)
     private UUID uuid;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "EMAIL", nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false)
+    @Column(name = "SENHA", nullable = false)
     private String password;
 
     @Column(name = "ATIVO", nullable = false)

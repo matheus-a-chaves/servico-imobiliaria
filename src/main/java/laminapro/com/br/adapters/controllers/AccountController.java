@@ -1,5 +1,6 @@
 package laminapro.com.br.adapters.controllers;
 
+import jakarta.validation.Valid;
 import laminapro.com.br.application.interfaces.AccountUseCase;
 import laminapro.com.br.domain.dto.request.AccountRequest;
 import laminapro.com.br.domain.dto.response.AccountResponse;
@@ -21,7 +22,7 @@ public class AccountController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<AccountResponse> create(@RequestBody AccountRequest request) {
+    public ResponseEntity<AccountResponse> create(@Valid @RequestBody AccountRequest request) {
 
         AccountResponse account = accountUseCase.createAccount(request);
 

@@ -1,0 +1,28 @@
+package laminapro.com.br.Fixtures;
+
+import laminapro.com.br.domain.dto.request.AccountRequest;
+import laminapro.com.br.domain.dto.response.AccountResponse;
+
+import java.util.Date;
+import java.util.UUID;
+
+public final class AccountFixture {
+
+    public static final String EMAIL = "user@laminapro.com.br";
+    public static final String PASSWORD = "senha123";
+    public static final String AVATAR = "avatar.png";
+    public static final long TERMS_ACCEPTED_IN_MILLIS = 1760000000000L;
+
+    private AccountFixture() {
+    }
+
+    public static AccountRequest buildRequest() {
+        return new AccountRequest(EMAIL, PASSWORD, AVATAR, new Date(TERMS_ACCEPTED_IN_MILLIS));
+    }
+
+    public static AccountResponse buildResponse() {
+        Date now = new Date();
+        return new AccountResponse(UUID.randomUUID(), EMAIL, null, true, AVATAR,
+                new Date(TERMS_ACCEPTED_IN_MILLIS), now, now);
+    }
+}

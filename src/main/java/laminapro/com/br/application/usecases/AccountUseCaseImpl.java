@@ -37,6 +37,7 @@ public class AccountUseCaseImpl implements AccountUseCase {
             accountRequest.setPassword(passwordWithBcrypt);
 
             final Account account = accountMapper.requestToDomainAccount(accountRequest);
+            account.setActive(true);
 
             return accountMapper.accountToResponse(
                     accountRepository.save(account)

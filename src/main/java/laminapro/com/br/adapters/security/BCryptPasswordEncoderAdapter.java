@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
+import java.util.Optional;
 
 @Component
 public class BCryptPasswordEncoderAdapter implements PasswordEncoder {
@@ -18,7 +19,9 @@ public class BCryptPasswordEncoderAdapter implements PasswordEncoder {
 
     @Override
     public String encode(String password) {
-        return toHex(bCrypt.encode(password));
+        return Optional.ofNullable(bCrypt.encode(password))
+                .map(this::toHex)
+                .orElseThrow(() -> new IllegalArgumentException("A senha não pode ser nula."));
     }
 
     @Override

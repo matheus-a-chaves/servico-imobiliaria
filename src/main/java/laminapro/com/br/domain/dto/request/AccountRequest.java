@@ -24,11 +24,6 @@ public class AccountRequest {
     public AccountRequest() {
     }
 
-    public AccountRequest(String email, String password) {
-        this.email = email;
-        this.password = password;
-    }
-
     public AccountRequest(String email, String password, String avatar, Date termsAcceptedIn) {
         this.email = email;
         this.password = password;

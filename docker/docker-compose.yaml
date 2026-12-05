@@ -1,33 +1,91 @@
+name: imobiliaria
+
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: postgres_db
-    restart: always
+    container_name: imobiliaria-postgres
+    hostname: imobiliaria-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin@
-      POSTGRES_DB: database
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - imobiliaria_pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - imobiliaria-net
+    labels:
+      com.imobiliaria.service: "database"
+      com.imobiliaria.environment: "development"
+
+  sonarqube-db:
+    image: postgres:16-alpine
+    container_name: imobiliaria-sonarqube-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SONAR_DB_USER}
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD}
+      POSTGRES_DB: sonarqube
+    volumes:
+      - imobiliaria_sonarqube_db:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${SONAR_DB_USER} -d sonarqube" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - imobiliaria-net
+    labels:
+      com.imobiliaria.service: "sonarqube-database"
 
   sonarqube:
     image: sonarqube:community
-    container_name: sonarqube
+    container_name: imobiliaria-sonarqube
+    hostname: imobiliaria-sonarqube
     restart: unless-stopped
+    depends_on:
+      sonarqube-db:
+        condition: service_healthy
     environment:
       SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      SONAR_JDBC_URL: jdbc:postgresql://imobiliaria-sonarqube-db:5432/sonarqube
+      SONAR_JDBC_USERNAME: ${SONAR_DB_USER}
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD}
+      TZ: America/Sao_Paulo
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
-      - sonarqube_data:/opt/sonarqube/data
-      - sonarqube_extensions:/opt/sonarqube/extensions
-      - sonarqube_logs:/opt/sonarqube/logs
+      - imobiliaria_sonarqube_data:/opt/sonarqube/data
+      - imobiliaria_sonarqube_extensions:/opt/sonarqube/extensions
+      - imobiliaria_sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - imobiliaria-net
+    labels:
+      com.imobiliaria.service: "code-quality"
+
+networks:
+  imobiliaria-net:
+    name: imobiliaria-net
+    driver: bridge
 
 volumes:
-  pgdata:
-  sonarqube_data:
-  sonarqube_extensions:
-  sonarqube_logs:
+  imobiliaria_pgdata:
+    name: imobiliaria_pgdata
+  imobiliaria_sonarqube_db:
+    name: imobiliaria_sonarqube_db
+  imobiliaria_sonarqube_data:
+    name: imobiliaria_sonarqube_data
+  imobiliaria_sonarqube_extensions:
+    name: imobiliaria_sonarqube_extensions
+  imobiliaria_sonarqube_logs:
+    name: imobiliaria_sonarqube_logs

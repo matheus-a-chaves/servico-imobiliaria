@@ -7,7 +7,9 @@ public enum ErrorMessagesEnum {
     MSE002("MSE002", "Erro ao cadastrar conta."),
     MSE003("MSE003", "Conta não encontrada."),
     MSE004("MSE004", "Email ou senha inválidos."),
-    MSE005("MSE005", "Erro interno do servidor.");
+    MSE005("MSE005", "Erro interno do servidor."),
+    MSE006("MSE006", "Sessão expirada ou inválida. Faça login novamente."),
+    MSE007("MSE007", "Erro ao gerar a sessão.");
 
     private final String code;
     private final String message;

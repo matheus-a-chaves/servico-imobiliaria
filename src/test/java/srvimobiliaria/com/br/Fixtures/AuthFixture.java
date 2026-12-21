@@ -7,6 +7,7 @@ public final class AuthFixture {
 
     public static final String EMAIL = "user@laminapro.com.br";
     public static final String PASSWORD = "senha123";
+    public static final String REFRESH_TOKEN = "refresh-token-opaco";
 
     private AuthFixture() {
     }
@@ -16,6 +17,11 @@ public final class AuthFixture {
     }
 
     public static AuthResponse buildResponse() {
-        return new AuthResponse();
+        AuthResponse response = new AuthResponse();
+        response.setAccessToken("jwt-token");
+        response.setTokenType("Bearer");
+        response.setExpiresIn(900L);
+        response.setRefreshToken(REFRESH_TOKEN);
+        return response;
     }
 }

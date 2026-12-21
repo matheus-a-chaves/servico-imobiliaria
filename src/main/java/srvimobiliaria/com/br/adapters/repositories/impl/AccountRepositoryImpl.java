@@ -8,6 +8,8 @@ import srvimobiliaria.com.br.domain.interfaces.repositories.AccountRepository;
 import srvimobiliaria.com.br.utils.mappers.AccountMapper;
 import org.springframework.stereotype.Repository;
 
+import java.util.UUID;
+
 @Repository
 public class AccountRepositoryImpl implements AccountRepository {
 
@@ -33,5 +35,12 @@ public class AccountRepositoryImpl implements AccountRepository {
     public Account findByEmail(String email) {
         JpaAccountEntity loginEntity = jpaAccountRepository.findByEmail(email);
         return accountMapper.jpaToDomainLogin(loginEntity);
+    }
+
+    @Override
+    public Account findById(UUID uuid) {
+        return jpaAccountRepository.findById(uuid)
+                .map(accountMapper::jpaToDomainLogin)
+                .orElse(null);
     }
 }

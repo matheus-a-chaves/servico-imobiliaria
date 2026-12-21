@@ -17,6 +17,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 
+import java.util.Optional;
+import java.util.UUID;
+
 import static srvimobiliaria.com.br.Fixtures.AccountFixture.EMAIL;
 import static srvimobiliaria.com.br.Fixtures.AccountFixture.buildAccount;
 import static srvimobiliaria.com.br.Fixtures.AccountFixture.buildEntity;
@@ -151,6 +154,33 @@ class AccountRepositoryImplTest {
                     .isInstanceOf(DataIntegrityViolationException.class)
                     .hasMessage("falha na consulta");
 
+            verifyNoInteractions(accountMapper);
+        }
+    }
+
+    @Nested
+    @DisplayName("findById")
+    class FindById {
+
+        @Test
+        @DisplayName("deve buscar pelo id e retornar a conta mapeada")
+        void shouldReturnMappedAccount() {
+            UUID uuid = UUID.randomUUID();
+            JpaAccountEntity entity = buildEntity();
+            Account expected = buildAccount();
+            when(jpaAccountRepository.findById(uuid)).thenReturn(Optional.of(entity));
+            when(accountMapper.jpaToDomainLogin(entity)).thenReturn(expected);
+
+            assertThat(accountRepository.findById(uuid)).isSameAs(expected);
+        }
+
+        @Test
+        @DisplayName("deve retornar null quando nenhuma conta for encontrada")
+        void shouldReturnNullWhenNotFound() {
+            UUID uuid = UUID.randomUUID();
+            when(jpaAccountRepository.findById(uuid)).thenReturn(Optional.empty());
+
+            assertThat(accountRepository.findById(uuid)).isNull();
             verifyNoInteractions(accountMapper);
         }
     }

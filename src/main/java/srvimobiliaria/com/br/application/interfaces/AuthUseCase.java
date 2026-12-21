@@ -5,4 +5,8 @@ import srvimobiliaria.com.br.adapters.controllers.dto.response.AuthResponse;
 
 public interface AuthUseCase {
     AuthResponse authenticate(AuthRequest authRequest);
+
+    AuthResponse refresh(String refreshToken);
+
+    void logout(String refreshToken);
 }

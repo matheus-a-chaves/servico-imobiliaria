@@ -1,4 +1,4 @@
-package srvimobiliaria.com.br.domain.dto.response;
+package srvimobiliaria.com.br.adapters.controllers.dto.response;
 
 import java.util.Date;
 import java.util.UUID;

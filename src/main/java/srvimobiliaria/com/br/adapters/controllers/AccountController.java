@@ -2,8 +2,8 @@ package srvimobiliaria.com.br.adapters.controllers;
 
 import jakarta.validation.Valid;
 import srvimobiliaria.com.br.application.interfaces.AccountUseCase;
-import srvimobiliaria.com.br.domain.dto.request.AccountRequest;
-import srvimobiliaria.com.br.domain.dto.response.AccountResponse;
+import srvimobiliaria.com.br.adapters.controllers.dto.request.AccountRequest;
+import srvimobiliaria.com.br.adapters.controllers.dto.response.AccountResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

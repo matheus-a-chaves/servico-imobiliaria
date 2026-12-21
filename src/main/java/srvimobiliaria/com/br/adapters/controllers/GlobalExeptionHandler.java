@@ -1,8 +1,8 @@
 package srvimobiliaria.com.br.adapters.controllers;
 
 import srvimobiliaria.com.br.application.exceptions.ApplicationException;
-import srvimobiliaria.com.br.domain.dto.response.ErrorDetailResponse;
-import srvimobiliaria.com.br.domain.dto.response.ErrorResponse;
+import srvimobiliaria.com.br.adapters.controllers.dto.response.ErrorDetailResponse;
+import srvimobiliaria.com.br.adapters.controllers.dto.response.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;

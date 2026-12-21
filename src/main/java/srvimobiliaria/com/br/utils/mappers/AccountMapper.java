@@ -2,8 +2,8 @@ package srvimobiliaria.com.br.utils.mappers;
 
 import srvimobiliaria.com.br.adapters.entities.JpaAccountEntity;
 import srvimobiliaria.com.br.domain.dto.Account;
-import srvimobiliaria.com.br.domain.dto.request.AccountRequest;
-import srvimobiliaria.com.br.domain.dto.response.AccountResponse;
+import srvimobiliaria.com.br.adapters.controllers.dto.request.AccountRequest;
+import srvimobiliaria.com.br.adapters.controllers.dto.response.AccountResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;

@@ -1,4 +1,4 @@
-package srvimobiliaria.com.br.domain.dto.request;
+package srvimobiliaria.com.br.adapters.controllers.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

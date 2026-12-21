@@ -2,7 +2,7 @@ package srvimobiliaria.com.br.domain.dto;
 
 import java.util.UUID;
 
-public class Funcionario {
+public class Usuario {
     private UUID uuid;
     private String cpf;
     private String name;

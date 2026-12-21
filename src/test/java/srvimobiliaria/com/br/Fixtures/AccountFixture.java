@@ -2,8 +2,8 @@ package srvimobiliaria.com.br.Fixtures;
 
 import srvimobiliaria.com.br.adapters.entities.JpaAccountEntity;
 import srvimobiliaria.com.br.domain.dto.Account;
-import srvimobiliaria.com.br.domain.dto.request.AccountRequest;
-import srvimobiliaria.com.br.domain.dto.response.AccountResponse;
+import srvimobiliaria.com.br.adapters.controllers.dto.request.AccountRequest;
+import srvimobiliaria.com.br.adapters.controllers.dto.response.AccountResponse;
 
 import java.util.Date;
 import java.util.UUID;

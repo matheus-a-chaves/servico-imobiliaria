@@ -1,7 +1,7 @@
 package srvimobiliaria.com.br.application.interfaces;
 
-import srvimobiliaria.com.br.domain.dto.request.AuthRequest;
-import srvimobiliaria.com.br.domain.dto.response.AuthResponse;
+import srvimobiliaria.com.br.adapters.controllers.dto.request.AuthRequest;
+import srvimobiliaria.com.br.adapters.controllers.dto.response.AuthResponse;
 
 public interface AuthUseCase {
     AuthResponse authenticate(AuthRequest authRequest);

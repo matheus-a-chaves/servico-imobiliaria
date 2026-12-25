@@ -2,6 +2,7 @@ package srvimobiliaria.com.br.application.usecases;
 
 import srvimobiliaria.com.br.application.exceptions.InvalidCredentialsException;
 import srvimobiliaria.com.br.application.exceptions.InvalidRefreshTokenException;
+import srvimobiliaria.com.br.application.exceptions.TooManyLoginAttemptsException;
 import srvimobiliaria.com.br.application.interfaces.AuthUseCase;
 import srvimobiliaria.com.br.domain.dto.Account;
 import srvimobiliaria.com.br.domain.dto.RefreshToken;
@@ -9,6 +10,7 @@ import srvimobiliaria.com.br.adapters.controllers.dto.request.AuthRequest;
 import srvimobiliaria.com.br.adapters.controllers.dto.response.AuthResponse;
 import srvimobiliaria.com.br.domain.interfaces.repositories.AccountRepository;
 import srvimobiliaria.com.br.domain.interfaces.repositories.RefreshTokenRepository;
+import srvimobiliaria.com.br.domain.interfaces.security.LoginAttemptLimiter;
 import srvimobiliaria.com.br.domain.interfaces.security.PasswordEncoder;
 import srvimobiliaria.com.br.domain.interfaces.security.RefreshTokenProvider;
 import srvimobiliaria.com.br.domain.interfaces.security.TokenProvider;
@@ -16,7 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 public class AuthUseCaseImpl implements AuthUseCase {
@@ -28,19 +32,24 @@ public class AuthUseCaseImpl implements AuthUseCase {
     private final TokenProvider tokenProvider;
     private final RefreshTokenProvider refreshTokenProvider;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final LoginAttemptLimiter loginAttemptLimiter;
+    private final String dummyPasswordHash;
 
     public AuthUseCaseImpl(
             PasswordEncoder passwordEncoder,
             AccountRepository accountRepository,
             TokenProvider tokenProvider,
             RefreshTokenProvider refreshTokenProvider,
-            RefreshTokenRepository refreshTokenRepository
+            RefreshTokenRepository refreshTokenRepository,
+            LoginAttemptLimiter loginAttemptLimiter
     ) {
         this.passwordEncoder = passwordEncoder;
         this.accountRepository = accountRepository;
         this.tokenProvider = tokenProvider;
         this.refreshTokenProvider = refreshTokenProvider;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.loginAttemptLimiter = loginAttemptLimiter;
+        this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @Override
@@ -50,12 +59,23 @@ public class AuthUseCaseImpl implements AuthUseCase {
             throw new InvalidCredentialsException();
         }
 
-        Account account = accountRepository.findByEmail(authRequest.getEmail());
-
-        if (account == null || isLoginValid(authRequest, account)) {
-            throw new InvalidCredentialsException();
+        final String attemptKey = attemptKey(authRequest.getEmail());
+        if (loginAttemptLimiter.isBlocked(attemptKey)) {
+            throw new TooManyLoginAttemptsException(loginAttemptLimiter.getBlockSeconds());
         }
 
+        Account account = accountRepository.findByEmail(authRequest.getEmail());
+
+        if (account == null) {
+            // Confere contra um hash falso para o tempo de resposta não revelar se o e-mail existe.
+            passwordEncoder.matches(authRequest.getPassword(), dummyPasswordHash);
+            throw failedAttempt(attemptKey);
+        }
+        if (isPasswordInvalid(authRequest, account)) {
+            throw failedAttempt(attemptKey);
+        }
+
+        loginAttemptLimiter.reset(attemptKey);
         return issueTokens(account);
     }
 
@@ -129,8 +149,17 @@ public class AuthUseCaseImpl implements AuthUseCase {
         return refreshTokenRepository.findByTokenHash(refreshTokenProvider.hash(refreshToken));
     }
 
-    private boolean isLoginValid(AuthRequest authRequest, Account account) {
+    private boolean isPasswordInvalid(AuthRequest authRequest, Account account) {
         return !passwordEncoder.matches(authRequest.getPassword(), account.getPassword());
+    }
+
+    private InvalidCredentialsException failedAttempt(final String attemptKey) {
+        loginAttemptLimiter.registerFailure(attemptKey);
+        return new InvalidCredentialsException();
+    }
+
+    private String attemptKey(final String email) {
+        return Objects.isNull(email) ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
     private boolean isRevoked(final RefreshToken refreshToken) {

@@ -2,6 +2,7 @@ package srvimobiliaria.com.br.application.usecases;
 
 import srvimobiliaria.com.br.application.exceptions.InvalidCredentialsException;
 import srvimobiliaria.com.br.application.exceptions.InvalidRefreshTokenException;
+import srvimobiliaria.com.br.application.exceptions.TooManyLoginAttemptsException;
 import srvimobiliaria.com.br.application.exceptions.enums.ErrorMessagesEnum;
 import srvimobiliaria.com.br.domain.dto.Account;
 import srvimobiliaria.com.br.domain.dto.RefreshToken;
@@ -9,6 +10,7 @@ import srvimobiliaria.com.br.adapters.controllers.dto.request.AuthRequest;
 import srvimobiliaria.com.br.adapters.controllers.dto.response.AuthResponse;
 import srvimobiliaria.com.br.domain.interfaces.repositories.AccountRepository;
 import srvimobiliaria.com.br.domain.interfaces.repositories.RefreshTokenRepository;
+import srvimobiliaria.com.br.domain.interfaces.security.LoginAttemptLimiter;
 import srvimobiliaria.com.br.domain.interfaces.security.PasswordEncoder;
 import srvimobiliaria.com.br.domain.interfaces.security.RefreshTokenProvider;
 import srvimobiliaria.com.br.domain.interfaces.security.TokenProvider;
@@ -71,6 +73,9 @@ class AuthUseCaseImplTest {
 
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    private LoginAttemptLimiter loginAttemptLimiter;
 
     @InjectMocks
     private AuthUseCaseImpl authUseCase;
@@ -135,6 +140,7 @@ class AuthUseCaseImplTest {
             assertThat(saved.getTokenHash()).isEqualTo(NEW_REFRESH_HASH);
             assertThat(saved.getRevokedAt()).isNull();
             assertThat(saved.getExpiresAt()).isAfterOrEqualTo(new Date(before.getTime() + REFRESH_EXPIRATION * 1000));
+            verify(loginAttemptLimiter).reset(EMAIL.toLowerCase());
         }
 
         @Test
@@ -143,7 +149,7 @@ class AuthUseCaseImplTest {
             assertThatThrownBy(() -> authUseCase.authenticate(null))
                     .satisfies(AuthUseCaseImplTest::assertInvalidCredentials);
 
-            verifyNoInteractions(accountRepository, passwordEncoder, tokenProvider, refreshTokenRepository);
+            verifyNoInteractions(accountRepository, tokenProvider, refreshTokenRepository, loginAttemptLimiter);
         }
 
         @Test
@@ -155,7 +161,38 @@ class AuthUseCaseImplTest {
             assertThatThrownBy(() -> authUseCase.authenticate(request))
                     .satisfies(AuthUseCaseImplTest::assertInvalidCredentials);
 
-            verifyNoInteractions(passwordEncoder, tokenProvider, refreshTokenRepository);
+            verify(loginAttemptLimiter).registerFailure(EMAIL.toLowerCase());
+            verifyNoInteractions(tokenProvider, refreshTokenRepository);
+        }
+
+        @Test
+        @DisplayName("deve conferir a senha contra um hash falso quando o e-mail não existir (mesmo tempo de resposta)")
+        void shouldCheckDummyHashWhenAccountNotFound() {
+            AuthRequest request = buildRequest();
+            when(accountRepository.findByEmail(EMAIL)).thenReturn(null);
+
+            assertThatThrownBy(() -> authUseCase.authenticate(request))
+                    .isInstanceOf(InvalidCredentialsException.class);
+
+            verify(passwordEncoder).matches(eq(PASSWORD), any());
+        }
+
+        @Test
+        @DisplayName("deve lançar TooManyLoginAttemptsException quando o e-mail estiver bloqueado")
+        void shouldThrowWhenBlocked() {
+            AuthRequest request = buildRequest();
+            when(loginAttemptLimiter.isBlocked(EMAIL.toLowerCase())).thenReturn(true);
+            when(loginAttemptLimiter.getBlockSeconds()).thenReturn(900L);
+
+            assertThatThrownBy(() -> authUseCase.authenticate(request))
+                    .isInstanceOfSatisfying(TooManyLoginAttemptsException.class, exception -> {
+                        assertThat(exception.getCode()).isEqualTo(ErrorMessagesEnum.MSE008.getCode());
+                        assertThat(exception.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                        assertThat(exception.getRetryAfterSeconds()).isEqualTo(900L);
+                    });
+
+            verifyNoInteractions(accountRepository, tokenProvider, refreshTokenRepository);
+            verify(passwordEncoder, never()).matches(any(), any());
         }
 
         @Test
@@ -169,6 +206,8 @@ class AuthUseCaseImplTest {
             assertThatThrownBy(() -> authUseCase.authenticate(request))
                     .satisfies(AuthUseCaseImplTest::assertInvalidCredentials);
 
+            verify(loginAttemptLimiter).registerFailure(EMAIL.toLowerCase());
+            verify(loginAttemptLimiter, never()).reset(any());
             verifyNoInteractions(tokenProvider, refreshTokenRepository);
         }
     }

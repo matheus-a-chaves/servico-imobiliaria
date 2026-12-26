@@ -1,6 +1,7 @@
 package srvimobiliaria.com.br.adapters.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import jakarta.annotation.PostConstruct;
 import srvimobiliaria.com.br.domain.dto.Account;
 import srvimobiliaria.com.br.domain.interfaces.security.TokenProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,23 +21,27 @@ import java.time.Instant;
 @Component
 public class JwtTokenProviderAdapter implements TokenProvider {
 
-    private static final String ISSUER = "imobiliaria";
     private static final int MIN_SECRET_BYTES = 32;
 
-    private final JwtEncoder jwtEncoder;
-    private final long expirationInSeconds;
+    @Value("${app.jwt.secret}")
+    private String secret;
 
-    public JwtTokenProviderAdapter(
-            @Value("${app.jwt.secret}") String secret,
-            @Value("${app.jwt.expiration}") long expirationInSeconds
-    ) {
+    @Value("${app.jwt.issuer}")
+    private String issuer;
+
+    @Value("${app.jwt.expiration}")
+    private long expirationInSeconds;
+
+    private JwtEncoder jwtEncoder;
+
+    @PostConstruct
+    void init() {
         byte[] secretBytes = secret == null ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < MIN_SECRET_BYTES) {
             throw new IllegalStateException("JWT_SECRET deve ter pelo menos " + MIN_SECRET_BYTES + " bytes.");
         }
         SecretKey key = new SecretKeySpec(secretBytes, "HmacSHA256");
         this.jwtEncoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
-        this.expirationInSeconds = expirationInSeconds;
     }
 
     @Override
@@ -44,7 +49,7 @@ public class JwtTokenProviderAdapter implements TokenProvider {
         Instant now = Instant.now();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer(ISSUER)
+                .issuer(issuer)
                 .subject(String.valueOf(account.getUuid()))
                 .claim("email", account.getEmail())
                 .issuedAt(now)

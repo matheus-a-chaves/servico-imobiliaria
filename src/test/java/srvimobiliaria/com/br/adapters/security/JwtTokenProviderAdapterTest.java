@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.test.util.ReflectionTestUtils;
 import srvimobiliaria.com.br.domain.dto.Account;
 
 import javax.crypto.spec.SecretKeySpec;
@@ -18,9 +19,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JwtTokenProviderAdapterTest {
 
     private static final String SECRET = "segredo-de-teste-com-pelo-menos-32-bytes!!";
+    private static final String ISSUER = "imobiliaria-teste";
     private static final long EXPIRATION = 3600L;
 
-    private final JwtTokenProviderAdapter adapter = new JwtTokenProviderAdapter(SECRET, EXPIRATION);
+    private final JwtTokenProviderAdapter adapter = buildAdapter(SECRET);
+
+    private static JwtTokenProviderAdapter buildAdapter(String secret) {
+        JwtTokenProviderAdapter adapter = new JwtTokenProviderAdapter();
+        ReflectionTestUtils.setField(adapter, "secret", secret);
+        ReflectionTestUtils.setField(adapter, "issuer", ISSUER);
+        ReflectionTestUtils.setField(adapter, "expirationInSeconds", EXPIRATION);
+        adapter.init();
+        return adapter;
+    }
 
     private Jwt decode(String token) {
         return NimbusJwtDecoder
@@ -39,7 +50,7 @@ class JwtTokenProviderAdapterTest {
 
         assertThat(jwt.getSubject()).isEqualTo(account.getUuid().toString());
         assertThat(jwt.getClaimAsString("email")).isEqualTo(account.getEmail());
-        assertThat(jwt.getClaimAsString("iss")).isEqualTo("imobiliaria");
+        assertThat(jwt.getClaimAsString("iss")).isEqualTo(ISSUER);
         assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt()).getSeconds()).isEqualTo(EXPIRATION);
     }
 
@@ -52,14 +63,14 @@ class JwtTokenProviderAdapterTest {
     @Test
     @DisplayName("deve recusar segredo com menos de 32 bytes")
     void shouldRejectShortSecret() {
-        assertThatThrownBy(() -> new JwtTokenProviderAdapter("curto", EXPIRATION))
+        assertThatThrownBy(() -> buildAdapter("curto"))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     @DisplayName("deve recusar segredo nulo")
     void shouldRejectNullSecret() {
-        assertThatThrownBy(() -> new JwtTokenProviderAdapter(null, EXPIRATION))
+        assertThatThrownBy(() -> buildAdapter(null))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

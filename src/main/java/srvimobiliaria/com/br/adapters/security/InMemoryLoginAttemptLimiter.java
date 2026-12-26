@@ -1,5 +1,6 @@
 package srvimobiliaria.com.br.adapters.security;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import srvimobiliaria.com.br.domain.interfaces.security.LoginAttemptLimiter;
@@ -11,12 +12,16 @@ import java.time.Duration;
 @Component
 public class InMemoryLoginAttemptLimiter implements LoginAttemptLimiter {
 
-    private final AttemptCounter counter;
+    @Value("${app.auth.login.max-attempts:5}")
+    private int maxAttempts;
 
-    public InMemoryLoginAttemptLimiter(
-            @Value("${app.auth.login.max-attempts:5}") int maxAttempts,
-            @Value("${app.auth.login.block-minutes:15}") long blockMinutes
-    ) {
+    @Value("${app.auth.login.block-minutes:15}")
+    private long blockMinutes;
+
+    private AttemptCounter counter;
+
+    @PostConstruct
+    void init() {
         this.counter = new AttemptCounter(maxAttempts, Duration.ofMinutes(blockMinutes), Clock.systemUTC());
     }
 

@@ -15,7 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String[] PUBLIC_PATHS = {"/auth/**", "/public/**"};
+    private static final String[] PUBLIC_PATHS = {"/auth/**", "/public/**", "/error"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, ApiAuthenticationEntryPoint entryPoint) {
